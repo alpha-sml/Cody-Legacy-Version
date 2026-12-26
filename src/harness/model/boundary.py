@@ -69,6 +69,8 @@ def validate_action(action: Any, tools: Optional[List[Dict[str, Any]]] = None) -
                         }
                 
     elif action_type == "finish":
+        if "result" in action and isinstance(action["result"], (dict, list)):
+            action["result"] = json.dumps(action["result"])
         if "result" not in action or not isinstance(action.get("result"), str):
             return {
                 "action": "error",

@@ -293,10 +293,26 @@ class Orchestrator:
                         if struct and struct.current_step:
                             step_files = set(struct.current_step.files)
                             touched_path = kwargs.get("path")
-                            if not step_files or (touched_path and touched_path in step_files):
+                            touched_base = os.path.basename(touched_path) if touched_path else None
+                            step_bases = {os.path.basename(sf) for sf in step_files}
+                            if not step_files or (touched_path and (touched_path in step_files or touched_base in step_bases)):
                                 struct.advance()
                                 state.current_step = struct.current_step.description if struct.current_step else None
                                 state.structured_plan = struct.to_dict()
+                    elif tool_name in ["file_read", "file_search"]:
+                        if struct and struct.current_step:
+                            step_desc_lower = struct.current_step.description.lower()
+                            step_files = set(struct.current_step.files)
+                            touched_path = kwargs.get("path")
+                            touched_base = os.path.basename(touched_path) if touched_path else None
+                            step_bases = {os.path.basename(sf) for sf in step_files}
+                            is_read_step = any(w in step_desc_lower for w in ["read", "open", "inspect", "locate", "view", "examine", "check", "find", "search", "understand"])
+                            is_not_write_step = not any(w in step_desc_lower for w in ["fix", "modify", "write", "update", "replace", "patch", "change", "implement", "delete", "remove"])
+                            if is_read_step and is_not_write_step:
+                                if not step_files or (touched_path and (touched_path in step_files or touched_base in step_bases)) or tool_name == "file_search":
+                                    struct.advance()
+                                    state.current_step = struct.current_step.description if struct.current_step else None
+                                    state.structured_plan = struct.to_dict()
                     if tool_name in ["file_write", "shell", "apply_patch"]:
                         state.phase = "VERIFY"
                     elif tool_name in ["file_search", "file_read", "git_status", "git_diff"]:
@@ -379,7 +395,9 @@ class Orchestrator:
                 completed_str = ", ".join(f"[{s.id}] {s.description}" for s in struct.completed_steps) if struct and struct.completed_steps else "(None)"
                 pending_str = ", ".join(f"[{s.id}] {s.description}" for s in struct.pending_steps) if struct and struct.pending_steps else "(None)"
 
-                sys_prompt = "You are an autonomous coding agent. Use available tools to complete the task."
+                read_files = list(self.context_manager.file_contents.keys())
+                read_files_hint = f"Files already present in context: {read_files}. Do NOT re-read these files. Proceed directly to modify using 'file_write'.\n" if read_files else ""
+                sys_prompt = "You are an autonomous coding agent. Use available tools to complete the task. To modify code in files, prefer using 'file_write' with the complete updated content of the file. If files needed to resolve the task are already present in context, do not re-read them; proceed directly to modify the files. Once the fix is applied, run tests or verify, then call finish."
                 prompt = (
                     f"Task: {state.task}\n"
                     f"Context: {json.dumps(state.context)}\n"
@@ -387,6 +405,7 @@ class Orchestrator:
                     f"Current Plan Step: {curr_step_str}\n"
                     f"Completed Steps: {completed_str}\n"
                     f"Pending Steps: {pending_str}\n"
+                    f"{read_files_hint}"
                     f"Choose next tool_call or finish."
                 )
 

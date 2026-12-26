@@ -121,20 +121,22 @@ def _parse_structured_plan(response_text: str, goal: str) -> StructuredPlan:
         except json.JSONDecodeError:
             data = None
 
-    if isinstance(data, dict) and "steps" in data:
-        steps = []
-        for i, step_data in enumerate(data["steps"]):
-            if isinstance(step_data, dict):
-                steps.append(PlanStep(
-                    id=str(step_data.get("id", i + 1)),
-                    description=step_data.get("description", ""),
-                    files=step_data.get("files", []),
-                    verification=step_data.get("verification", []),
-                ))
-            elif isinstance(step_data, str):
-                found_files = re.findall(r"[\w/.-]+\.\w+", step_data)
-                steps.append(PlanStep(id=str(i + 1), description=step_data, files=found_files))
-        return StructuredPlan(goal=data.get("goal", goal), steps=steps)
+    if isinstance(data, dict) and ("steps" in data or "plan" in data):
+        raw_steps = data.get("steps") if "steps" in data else data.get("plan")
+        if isinstance(raw_steps, list):
+            steps = []
+            for i, step_data in enumerate(raw_steps):
+                if isinstance(step_data, dict):
+                    steps.append(PlanStep(
+                        id=str(step_data.get("id", i + 1)),
+                        description=step_data.get("description", ""),
+                        files=step_data.get("files", []),
+                        verification=step_data.get("verification", []),
+                    ))
+                elif isinstance(step_data, str):
+                    found_files = re.findall(r"[\w/.-]+\.\w+", step_data)
+                    steps.append(PlanStep(id=str(i + 1), description=step_data, files=found_files))
+            return StructuredPlan(goal=data.get("goal", goal), steps=steps)
 
     # Fallback: line-split for backward compatibility, extracting file references if any
     lines = [line.strip() for line in response_text.strip().split("\n") if line.strip()]

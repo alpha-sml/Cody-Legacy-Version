@@ -41,9 +41,11 @@ class DeepSeekClient(BaseModelClient):
                     }
                 })
             payload["tools"] = openai_tools
+            payload["parallel_tool_calls"] = False
 
         try:
-            response = requests.post(url, json=payload, headers=headers, timeout=30)
+            timeout = int(os.environ.get("DEEPSEEK_TIMEOUT", "60"))
+            response = requests.post(url, json=payload, headers=headers, timeout=timeout)
             if response.status_code == 200:
                 data = response.json()
                 try:

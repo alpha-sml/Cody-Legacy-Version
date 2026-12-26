@@ -156,7 +156,7 @@ def main():
         recovery_manager=recovery_manager,
         context_manager=context_manager,
         planner=planner,
-        max_iterations=config.agent.max_iterations,
+        max_iterations=int(os.environ.get("CODY_MAX_ITERATIONS", config.agent.max_iterations)),
         max_recovery_attempts=config.agent.max_recovery_attempts
     )
 

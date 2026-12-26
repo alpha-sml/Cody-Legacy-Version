@@ -221,7 +221,7 @@ class ApplyPatchTool(BaseTool):
                 stderr = _bounded_output(exc.stderr)
                 restore_error = restore_original()
                 return self.error_result(
-                    "Patch failed to apply cleanly." + (restore_error or ""),
+                    "Patch failed to apply cleanly. Use 'file_write' with the complete updated file content instead." + (restore_error or ""),
                     exit_code=exc.returncode,
                     stdout=stdout,
                     stderr=stderr,
@@ -246,6 +246,14 @@ class ApplyPatchTool(BaseTool):
             finally:
                 if patch_file and os.path.exists(patch_file):
                     os.remove(patch_file)
+                if safe_p:
+                    for suffix in [".rej", ".orig"]:
+                        artifact = safe_p + suffix
+                        if os.path.exists(artifact):
+                            try:
+                                os.remove(artifact)
+                            except OSError:
+                                pass
 
         except Exception as e:
             return self.error_result(str(e))
