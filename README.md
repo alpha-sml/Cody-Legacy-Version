@@ -1,4 +1,7 @@
-# Cody
+# Cody (Legacy Version)
+
+> [!NOTE]
+> **Legacy / Frozen Repository:** This repository is frozen as the legacy version of Cody. Active development and new features continue in a separate successor repository.
 
 **An autonomous AI coding harness that plans, edits, tests, verifies, and recovers inside a repository.**
 
